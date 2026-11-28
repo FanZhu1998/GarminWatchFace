@@ -1,0 +1,60 @@
+<strings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!-- The app's name. With CompLong, CompShort and the two constants in FanDesign.Companion, the
+         only place in the code that names the app, so a rename edits these and the README. -->
+    <string id="AppName" translatable="false">Kern</string>
+    <!-- The complication labels FanFace matches (complications.xml): equal to
+         FanDesign.Companion.LONG_LABEL and LABEL, and never translated. -->
+    <string id="CompLong" translatable="false">Kern</string>
+    <string id="CompShort" translatable="false">KERN</string>
+
+    <string id="MenuTitle">Settings</string>
+
+    <string id="SetMode">Mode at launch</string>
+    <string id="ModeBreathe">Breathe</string>
+    <string id="ModeBrief">Brief</string>
+    <string id="ModeDark">Dark</string>
+    <string id="ModeMinute">Minute</string>
+    <string id="ModeNote">Note</string>
+    <string id="ModeSit">Sit</string>
+
+    <!-- scope="settings": used only by the phone settings (settings.xml), so not compiled into the
+         app. A string the on-watch menu needs must drop it, or the build fails. -->
+    <string id="SetModesShown" scope="settings">Modes shown</string>
+    <string id="ModesAll" scope="settings">All six</string>
+    <string id="ModesBreatheSit" scope="settings">Breathe and Sit only</string>
+
+    <string id="SetPattern">Breath pattern</string>
+    <string id="Pattern46">4 in · 6 out</string>
+    <string id="Pattern47">4 in · 7 out</string>
+    <string id="Pattern48">4 in · 8 out</string>
+    <string id="Pattern345">3 in · 4.5 out</string>
+    <string id="PatternDouble">Double inhale, long exhale</string>
+
+    <string id="SetCue">Cue in Brief and Dark</string>
+    <string id="CueBreath">Breath taps</string>
+    <string id="CueTick">Tick</string>
+
+    <string id="SetLenBreathe" scope="settings">Length of Breathe</string>
+    <string id="SetLenBrief" scope="settings">Length of Brief</string>
+    <string id="SetLenDark" scope="settings">Length of Dark</string>
+    <string id="SetLenNote" scope="settings">Length of Note</string>
+    <string id="Min1" scope="settings">1 min</string>
+    <string id="Min2" scope="settings">2 min</string>
+    <string id="Min3" scope="settings">3 min</string>
+    <string id="Min5" scope="settings">5 min</string>
+    <string id="Min10" scope="settings">10 min</string>
+    <string id="Min15" scope="settings">15 min</string>
+
+    <string id="SetStrength">Tap strength</string>
+    <string id="StrengthSoft">Soft</string>
+    <string id="StrengthNormal">Normal</string>
+    <string id="StrengthStrong">Strong</string>
+
+    <string id="SetExhaleTaps">Exhale taps</string>
+    <string id="SetShowWords">Show IN and OUT</string>
+    <string id="SetShowLeft">Show time left</string>
+
+    <string id="SetCaption" scope="settings">Caption in Sit</string>
+    <string id="CaptionPrompt" scope="settings">Shown in capitals: letters, digits, spaces and : . % -</string>
+    <string id="CaptionError" scope="settings">Up to 32 characters</string>
+</strings>

@@ -1,0 +1,83 @@
+<settings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <setting propertyKey="@Properties.mode" title="@Strings.SetMode">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ModeBreathe</listEntry>
+            <listEntry value="1">@Strings.ModeBrief</listEntry>
+            <listEntry value="2">@Strings.ModeDark</listEntry>
+            <listEntry value="3">@Strings.ModeMinute</listEntry>
+            <listEntry value="4">@Strings.ModeNote</listEntry>
+            <listEntry value="5">@Strings.ModeSit</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.modesShown" title="@Strings.SetModesShown">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ModesAll</listEntry>
+            <listEntry value="1">@Strings.ModesBreatheSit</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.pattern" title="@Strings.SetPattern">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Pattern46</listEntry>
+            <listEntry value="1">@Strings.Pattern47</listEntry>
+            <listEntry value="2">@Strings.Pattern48</listEntry>
+            <listEntry value="3">@Strings.Pattern345</listEntry>
+            <listEntry value="4">@Strings.PatternDouble</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.cue" title="@Strings.SetCue">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.CueBreath</listEntry>
+            <listEntry value="1">@Strings.CueTick</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.lenBreathe" title="@Strings.SetLenBreathe">
+        <settingConfig type="list">
+            <listEntry value="3">@Strings.Min3</listEntry>
+            <listEntry value="5">@Strings.Min5</listEntry>
+            <listEntry value="10">@Strings.Min10</listEntry>
+            <listEntry value="15">@Strings.Min15</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.lenBrief" title="@Strings.SetLenBrief">
+        <settingConfig type="list">
+            <listEntry value="1">@Strings.Min1</listEntry>
+            <listEntry value="2">@Strings.Min2</listEntry>
+            <listEntry value="3">@Strings.Min3</listEntry>
+            <listEntry value="5">@Strings.Min5</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.lenDark" title="@Strings.SetLenDark">
+        <settingConfig type="list">
+            <listEntry value="5">@Strings.Min5</listEntry>
+            <listEntry value="10">@Strings.Min10</listEntry>
+            <listEntry value="15">@Strings.Min15</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.lenNote" title="@Strings.SetLenNote">
+        <settingConfig type="list">
+            <listEntry value="1">@Strings.Min1</listEntry>
+            <listEntry value="2">@Strings.Min2</listEntry>
+            <listEntry value="3">@Strings.Min3</listEntry>
+            <listEntry value="5">@Strings.Min5</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.strength" title="@Strings.SetStrength">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.StrengthSoft</listEntry>
+            <listEntry value="1">@Strings.StrengthNormal</listEntry>
+            <listEntry value="2">@Strings.StrengthStrong</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.exhaleTaps" title="@Strings.SetExhaleTaps">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.showWords" title="@Strings.SetShowWords">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.showLeft" title="@Strings.SetShowLeft">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.caption" title="@Strings.SetCaption" prompt="@Strings.CaptionPrompt">
+        <settingConfig type="alphaNumeric" maxLength="32" errorMessage="@Strings.CaptionError"/>
+    </setting>
+</settings>

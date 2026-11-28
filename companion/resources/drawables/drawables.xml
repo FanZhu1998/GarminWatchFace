@@ -1,0 +1,8 @@
+<drawables xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!-- FanFace's brand-mark frame (page-navy square, 1px accent border, 3px radius) around a ring, the app's one moving mark -->
+    <bitmap id="LauncherIcon" filename="launcher_icon.svg" dithering="none" />
+    <!-- The same ring in white on transparent, so a face can tint it. The compiler scales it to the
+         device's complication icon (40 px on the 42 mm, 28 px on the 47 and 51 mm). It must not share
+         the launcher icon's id. -->
+    <bitmap id="ComplicationIcon" filename="complication_icon.svg" dithering="none" />
+</drawables>
