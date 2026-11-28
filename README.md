@@ -68,8 +68,8 @@ Quiet mode, its style, and seconds are app settings (Garmin Connect or the Conne
 FanFace). Off, quiet mode gives the training view: live heart rate in the left cell, where touch and hold
 opens the heart-rate glance, and verdicts in green and red. Phone settings reach store and beta installs
 only; for a sideloaded build, set the defaults in `resources/settings/properties.xml` before building
-(see [Build and run](#build-and-run) for picking up a changed default). In the simulator, use File →
-Edit Persistent Storage → Edit Application.Properties data.
+(see [Sideload to the watch](#sideload-to-the-watch) for picking up a changed default). In the
+simulator, use File → Edit Persistent Storage → Edit Application.Properties data.
 
 <table align="center">
   <tr>
@@ -237,7 +237,8 @@ with a long exhale), the cue in Brief and Dark, the length of Breathe, Brief, Da
 (Dark plays one step softer and Minute one step stronger), exhale taps, IN and OUT, a shrinking time-left
 arc, and a caption for Sit, empty by default. Phone settings reach store and beta installs only. On the
 watch, hold UP on the start card for the same settings except the lengths, the modes shown and the
-caption; otherwise a sideloaded build uses its defaults (see [Build and run](#build-and-run)).
+caption; otherwise a sideloaded build uses its defaults (see
+[Sideload to the watch](#sideload-to-the-watch)).
 
 ## Devices
 
@@ -332,15 +333,8 @@ Prerequisites: Connect IQ SDK (via the SDK Manager), the Monkey C VS Code extens
 
 - **Simulator:** press `F5` to run `Run FanFace (epix2pro47mm)`, or pick `Run FanFace (choose device)` in
   Run and Debug to choose another device.
-- **Sideload:** `Monkey C: Build for Device`, choose an output folder, and copy the `.prg` it writes there
-  (named after the VS Code folder: `FanFace.prg` in the workspace below, `GarminWatchFace.prg` when the
-  repo is opened as a single folder) to `GARMIN/Apps/` on the watch; or build with the CLI line below,
-  which writes `bin/FanFace.prg`. The watch, like the simulator, keeps a face's stored settings when a
-  new build replaces it, so a changed default (such as seconds, now off) only applies once those are
-  cleared: delete the face's file in `GARMIN/Apps/SETTINGS/`, or remove the face and copy it again.
-  Settings new to a build take their defaults right away. Keep to one file name on the watch: if an
-  earlier build is there under the other name, delete it and its file in `GARMIN/Apps/SETTINGS/` before
-  copying the new one.
+- **Sideload:** build for your watch (the CLI lines below, or `Monkey C: Build for Device`), then copy
+  the build over USB as described in [Sideload to the watch](#sideload-to-the-watch).
 - **CLI:** pass `barrels.jungle` along with `monkey.jungle` (VS Code does this for you):
 
   ```
@@ -357,8 +351,8 @@ Prerequisites: Connect IQ SDK (via the SDK Manager), the Monkey C VS Code extens
 - **Companion app CLI**, from `companion/`:
 
   ```
-  monkeyc -f "monkey.jungle;barrels.jungle" -d epix2pro47mm -o bin/Companion.prg -y <developer_key> -w -l 3
-  monkeydo bin/Companion.prg epix2pro47mm
+  monkeyc -f "monkey.jungle;barrels.jungle" -d epix2pro47mm -o bin/Kern.prg -y <developer_key> -w -l 3
+  monkeydo bin/Kern.prg epix2pro47mm
   monkeyc -f "monkey.jungle;barrels.jungle" -d epix2pro47mm -o bin/CompanionTest.prg -y <developer_key> -w -l 3 --unit-test
   monkeydo bin/CompanionTest.prg epix2pro47mm /t
   ```
@@ -366,16 +360,73 @@ Prerequisites: Connect IQ SDK (via the SDK Manager), the Monkey C VS Code extens
   The last two lines build and run the unit tests in the simulator (`-t` instead of `/t` on macOS and
   Linux; in VS Code, `Monkey C: Run Tests` on the Companion folder).
 
-- **Companion app sideload:** copy `companion/bin/Companion.prg` to `GARMIN/Apps/`, built with the same
-  developer key as the face, which can see the app's private complication only then. If the face's touch
-  and hold does nothing yet, open the app once from the app list.
-- **Your own defaults for a sideloaded build**, without editing tracked files: create
-  `companion/local.jungle` containing `base.resourcePath = $(base.resourcePath);local`, put a
-  `properties.xml` with the properties to change in `companion/local/`, and build with
-  `-f "monkey.jungle;barrels.jungle;local.jungle"`. Both paths are git-ignored. As with the face, the
-  watch keeps the app's stored settings when a new build replaces it, so new defaults reach only a fresh
-  install: delete the app's file in `GARMIN/Apps/SETTINGS/` (which also undoes changes made in the app's
-  own menu), or remove the app and copy it again.
+## Sideload to the watch
+
+A sideload is your own build, copied onto the watch over USB instead of installed from the Connect IQ
+Store. The steps below are for Windows, where the watch appears as a media (MTP) device; macOS has
+little support for MTP, so there you need an MTP file-transfer app.
+
+1. **Find your watch's size.** Each case size is its own Connect IQ device, and current firmware may
+   refuse a build made for another one. If you are not sure which you have, connect the watch as in
+   step 3 and copy `GARMIN/GarminDevice.xml` to the computer, leaving the file on the watch as it is.
+   The `<PartNumber>` inside `<Model>` is `006-B4312-00` for the 42 mm (`epix2pro42mm`), `006-B4313-00`
+   for the 47 mm (`epix2pro47mm`) and `006-B4314-00` for the 51 mm (`epix2pro51mm`).
+2. **Build both apps** with the first `monkeyc` line of each block in [Build and run](#build-and-run),
+   with `-d` set to that device and the same developer key for both: the face can see the companion
+   app's private complication only then. Current firmware rejects sideloads built with a Connect IQ SDK
+   older than 7.4.3. These lines write `bin/FanFace.prg` and `companion/bin/Kern.prg`; sideload those,
+   never the simulator's copy in `%TEMP%\com.garmin.connectiq\GARMIN\APPS\MEDIA`, which the watch can
+   reject. In VS Code, `Monkey C: Build for Device` asks for the device and an output folder and names
+   each file after its VS Code folder (`FanFace.prg` and `Companion.prg` in the workspace,
+   `GarminWatchFace.prg` for the repo opened as one folder), so rename `Companion.prg` to `Kern.prg`,
+   or `GarminWatchFace.prg` to `FanFace.prg`, before copying.
+3. **Copy them to the watch.** Close Garmin Express, since only one program at a time can use the
+   watch's connection, and plug in the watch. If it does not appear in File Explorer, hold MENU (UP)
+   on the watch, select System → USB Mode, and check that it is set to MTP. Copy the two `.prg` files
+   into `GARMIN/Apps` as `FanFace.prg` and `Kern.prg`, and leave the `.debug.xml` and `.json` files
+   beside them on the computer. Keep each name to 8 characters before `.prg`: some watches are reported
+   to cut longer names to 8, and a log or settings file added by hand must then use the cut name.
+   Unplug the watch when the copy is done; it needs no eject.
+4. **Let it install.** The watch installs the apps once it is unplugged and hides their `.prg` files,
+   perhaps right after the copy, so they are gone from `GARMIN/Apps` the next time it is connected.
+   That is normal, but a file the watch refuses disappears as well, so check on the watch itself.
+5. **Choose the face.** From the watch face, hold MENU (UP), select Watch Face, press UP or DOWN to
+   FanFace, press START, and select Apply.
+6. **Open the companion app** from the watch's app list (START on the watch face). Until it has been
+   opened once, the face's touch and hold on the steps cell may do nothing. Touch and hold also needs
+   the touchscreen on (by default, hold DOWN and START to switch it) and the watch unlocked, and after
+   sleep mode the watch may ignore touch until a button is pressed.
+
+**Settings.** Phone settings reach store and beta installs only, so a sideloaded build runs on its
+defaults; the companion app also has its own menu on the watch. To change the face's defaults, edit
+`resources/settings/properties.xml` before building. For the companion app, a local overlay leaves
+tracked files alone: create `companion/local.jungle` containing
+`base.resourcePath = $(base.resourcePath);local`, put a `properties.xml` with the properties to change
+in `companion/local/`, and build with `-f "monkey.jungle;barrels.jungle;local.jungle"`. Both paths are
+git-ignored. The watch keeps an app's stored settings when a new build replaces it, so a changed
+default (such as seconds, now off) reaches only a fresh install: uninstall the app (below), then copy
+it again. Settings new to a build take their defaults right away.
+
+**Updating.** Build again and copy the new `.prg` under the same name. The watch is reported to track an
+app by its id and keep the file name it was first installed under, so keep to one name per app; to
+change the name, uninstall the app first. If the watch keeps running the old build, uninstall it and
+copy it again.
+
+**Uninstalling.** For the face, switch to another watch face first: the watch will not remove the face
+it is showing. Then use the IQ Store app in the watch's app list (Installed → the app → Uninstall, then
+confirm with the tick) or Garmin Express (the watch → Apps → the X beside the app, then sync). Prefer
+the watch: in 2025, Garmin Express syncs were reported to clear watch settings. The installed `.prg`
+files are hidden, so they cannot be deleted by hand, and the Connect IQ Store app on the phone may not
+list sideloads at all. Uninstalling also clears the app's stored settings, including changes made in
+the companion app's own menu.
+
+**When something goes wrong.** An app that never appears may have been built for another device or
+with an SDK older than 7.4.3, copied from the simulator's folder, or stopped by the watch's limit on
+installed Connect IQ apps. The watch logs crashes and failed signature checks in
+`GARMIN/Apps/LOGS/CIQ_LOG.YML`, which is archived to `CIQ_LOG.BAK` once it passes 5 KB; other refusals
+may leave no entry. A "Signature check failed" entry for an app that is missing means the watch refused
+that file, and an IQ! icon in place of the face or app usually means it crashed. The CLI lines make
+debug builds, which log the file and line of a crash; add `-r` for a smaller release build.
 
 ## Real-size preview
 
