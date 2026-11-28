@@ -1,4 +1,13 @@
 <settings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <setting propertyKey="@Properties.quietMode" title="@Strings.SetQuietMode">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.quietStyle" title="@Strings.SetQuietStyle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.QuietStyleWords</listEntry>
+            <listEntry value="1">@Strings.QuietStyleSoft</listEntry>
+        </settingConfig>
+    </setting>
     <setting propertyKey="@Properties.showSeconds" title="@Strings.SetShowSeconds">
         <settingConfig type="boolean"/>
     </setting>

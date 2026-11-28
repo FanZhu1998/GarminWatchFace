@@ -1,0 +1,6 @@
+# Do not hand edit this file. To make changes run the
+# "Configure Monkey Barrels" command.
+# Keep the barrel path below relative to this file (that command writes an absolute one).
+
+FanDesign = [shared/FanDesign/monkey.jungle]
+base.barrelPath = $(base.barrelPath);$(FanDesign)

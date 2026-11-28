@@ -2,3 +2,7 @@ project.manifest = manifest.xml
 
 base.sourcePath = source
 base.resourcePath = resources
+
+# Sample readings for the README previews (tools/preview) are compiled out of every normal build.
+# tools/preview/preview.jungle replaces this list, so keep the two in sync.
+base.excludeAnnotations = preview

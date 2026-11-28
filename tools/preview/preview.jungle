@@ -1,0 +1,9 @@
+# README preview build: the real face, drawing fixed sample readings instead of live data (the
+# clock and date stay the simulator's own). Layered on the normal jungles by Capture-Previews.ps1:
+#   -f "monkey.jungle;barrels.jungle;tools/preview/preview.jungle"
+# Paths are relative to this file.
+base.sourcePath = $(base.sourcePath);source
+base.resourcePath = $(base.resourcePath);resources
+# Replaces monkey.jungle's excludeAnnotations (a jungle list cannot drop one entry), so any annotation
+# added there must be repeated here.
+base.excludeAnnotations = live

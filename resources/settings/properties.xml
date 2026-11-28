@@ -1,3 +1,13 @@
 <properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
-    <property id="showSeconds" type="boolean">true</property>
+    <!-- Off by default: without seconds the time sits centered on the face's axis, and nothing on the
+         face moves every second. -->
+    <property id="showSeconds" type="boolean">false</property>
+    <!-- Quiet mode: steps in place of live heart rate (which is then never fetched), and calm
+         verdicts (quietStyle). Off: the training view, with live heart rate and red verdicts.
+         Sideloaded builds cannot receive phone settings, so these defaults are what they get. -->
+    <property id="quietMode" type="boolean">true</property>
+    <!-- How quiet mode shows verdicts: 0 Words (no verdict color; negative statuses read as their
+         plan, e.g. EASE OFF), 1 Soft (low readings muted, good news green). A list, so more styles
+         can follow without a new key. -->
+    <property id="quietStyle" type="number">0</property>
 </properties>

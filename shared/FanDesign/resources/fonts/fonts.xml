@@ -1,0 +1,28 @@
+<fonts xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!--
+        Bitmap fonts generated from D-DIN (a DIN 1451 revival, SIL OFL 1.1,
+        github.com/amcchord/datto-d-din) with tools/FontGen.java. See OFL.txt in this folder.
+        The generated face name is "FanFaceDIN" so the derivative does not carry D-DIN's
+        Reserved Font Name.
+
+        Font ids are ROLE-BASED, not typeface-based, so the typeface can be swapped in future by
+        regenerating these files without touching source. Digit-bearing fonts that update often
+        (value, seconds, label/footer) use tabular figures so DIN's proportional digits do not jitter.
+        Every character an app ever draws must be in the filter, or it renders blank.
+
+        Typographic refinements are generation options, so regenerating keeps them (README, Fonts):
+        case-sensitive punctuation (FontGen "center": ':' and '·' centered on the figures, where DIN
+        otherwise sets them low) in the time, head, eyebrow and label fonts, and letterspacing by role:
+        head 1 px (the coach line already spans the panel), label 2 px, eyebrow 3 px. EyebrowFont is
+        the head font letterspaced for small-caps lines such as the date, so its atlas is identical.
+
+        These fonts live in the FanDesign barrel so FanFace and Anchor share one copy. Apps load
+        them as FanDesign.Rez.Fonts.<Role>.
+    -->
+    <font id="TimeFont"    filename="din_time.fnt"    filter="0123456789:"      antialias="true"/>
+    <font id="ValueFont"   filename="din_value.fnt"   filter="0123456789,.%-K"  antialias="true"/>
+    <font id="SecFont"     filename="din_sec.fnt"     filter="0123456789"       antialias="true"/>
+    <font id="HeadFont"    filename="din_head.fnt"    filter="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:.%-·— " antialias="true"/>
+    <font id="EyebrowFont" filename="din_eyebrow.fnt" filter="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:.%-·— " antialias="true"/>
+    <font id="LabelFont"   filename="din_label.fnt"   filter="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:.%-·— " antialias="true"/>
+</fonts>

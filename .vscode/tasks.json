@@ -27,6 +27,17 @@
                 "-Out", "${workspaceFolder}/bin/realsize.png"
             ],
             "problemMatcher": []
+        },
+        {
+            "label": "FanFace: capture README previews",
+            "detail": "Builds each preview scenario with fixed sample data, captures it in the simulator, and writes the round images to docs/.",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-File", "${workspaceFolder}/tools/preview/Capture-Previews.ps1"
+            ],
+            "problemMatcher": []
         }
     ]
 }

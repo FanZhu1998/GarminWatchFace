@@ -12,6 +12,9 @@ class Layout {
     public var cx as Number;
     public var cy as Number;
     public var r as Number;              // intensity ring radius
+    public var ringPen as Number;        // stroke width of the intensity ring
+    public var beadR as Number;          // radius of the bead at the tip of the week's progress
+    public var notchDeg as Number;       // half-width, in degrees, of the ring's "now in the week" notch
 
     public var yDate as Number;
     public var yTime as Number;          // vertical center of the time block
@@ -42,6 +45,9 @@ class Layout {
         cx = w / 2;
         cy = h / 2;
         r = cx - 4;
+        ringPen = 3;                     // the ring's fixed weight on every size
+        beadR = ringPen;                 // a bead twice the stroke reads as the tip of the arc, not a blob
+        notchDeg = 2;                    // a 4 deg notch: ~14 px on the 47 mm ring, legible but quiet
 
         // The stack is centered in the circle. Three even zones: date+time, coach+panel,
         // footer+battery. The date+time pair rides high enough that the gap below the time (into the
@@ -77,7 +83,7 @@ class Layout {
         return (base * k + 0.5).toNumber();
     }
 
-    // Rail cell under a touch point: 0 = HR, 1 = BODY, 2 = STEPS, -1 = none.
+    // Rail cell under a touch point: 0 = HR (STEPS in quiet mode), 1 = BODY, 2 = CAL, -1 = none.
     function cellAt(x as Number, y as Number) as Number {
         if (y < railTop || y > railBottom || x < railX0 || x > railX1) {
             return -1;

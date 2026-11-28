@@ -1,0 +1,4 @@
+<properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!-- scenario: the low-recovery sample day (see PreviewData) -->
+    <property id="previewDay" type="number">1</property>
+</properties>

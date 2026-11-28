@@ -1,0 +1,4 @@
+<properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!-- preview builds only: which sample day PreviewData draws (0 = good day, 1 = low day) -->
+    <property id="previewDay" type="number">0</property>
+</properties>

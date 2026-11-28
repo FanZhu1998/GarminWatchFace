@@ -1,52 +1,82 @@
+import FanDesign;
 import Toybox.Application;
 import Toybox.Complications;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 
-// Lifecycle + drawing only. Data lives in Metrics, coordinates in Layout, tokens in Theme.
+// Lifecycle + drawing only. Data lives in Metrics, coordinates in Layout, tokens in Theme
+// (shared through the FanDesign barrel).
 class FanFaceView extends WatchUi.WatchFace {
     private var _m as Metrics;
     private var _l as Layout?;
     private var _lowPower as Boolean = false;
     private var _burnIn as Boolean = false;
-    private var _showSeconds as Boolean = true;
+    private var _showSeconds as Boolean = false;
+    private var _quiet as Boolean = true;          // quiet mode: steps for heart rate, calm verdicts
+    private var _verdicts as Number = Fmt.VERDICTS_WORDS;   // how verdicts show (Fmt.VERDICTS_*)
     private var _pressedCell as Number = -1;
 
-    // Bitmap fonts (resources/fonts). System fonts are placeholders until onLayout.
+    // Bitmap fonts (FanDesign barrel). System fonts are placeholders until onLayout.
     private var _fTime as FontType = Graphics.FONT_NUMBER_HOT;   // time
     private var _fValue as FontType = Graphics.FONT_MEDIUM;           // rail values
     private var _fSec as FontType = Graphics.FONT_SMALL;              // seconds
-    private var _fHead as FontType = Graphics.FONT_TINY;            // date, coach line
+    private var _fHead as FontType = Graphics.FONT_TINY;            // coach line
+    private var _fEyebrow as FontType = Graphics.FONT_TINY;         // date: letterspaced small caps
     private var _fLabel as FontType = Graphics.FONT_XTINY;           // rail labels, footer, battery row
 
     function initialize() {
         WatchFace.initialize();
         var ds = System.getDeviceSettings();
         _burnIn = (ds has :requiresBurnInProtection) && ds.requiresBurnInProtection;
-        _m = new Metrics();
-        reloadSettings();
+        readSettings();
+        _m = new Metrics(_quiet);   // in quiet mode heart rate is never subscribed, not merely hidden
     }
 
+    // App settings changed (FanFaceApp.onSettingsChanged).
     function reloadSettings() as Void {
+        readSettings();
+        _m.setQuiet(_quiet);
+    }
+
+    private function readSettings() as Void {
+        _showSeconds = flag("showSeconds", false);
+        _quiet = flag("quietMode", true);
+        // quietStyle: 0 Words (no verdict color, plan words), 1 Soft (lows muted, good news green)
+        var soft = (number("quietStyle", 0) == 1);
+        _verdicts = _quiet ? (soft ? Fmt.VERDICTS_SOFT : Fmt.VERDICTS_WORDS) : Fmt.VERDICTS_COLOR;
+    }
+
+    private function flag(key as String, dflt as Boolean) as Boolean {
         var v = null;
         try {
-            v = Application.Properties.getValue("showSeconds");
+            v = Application.Properties.getValue(key);
         } catch (e) {
         }
-        _showSeconds = (v instanceof Boolean) ? (v as Boolean) : true;
+        return (v instanceof Boolean) ? (v as Boolean) : dflt;
+    }
+
+    private function number(key as String, dflt as Number) as Number {
+        var v = null;
+        try {
+            v = Application.Properties.getValue(key);
+        } catch (e) {
+        }
+        return (v instanceof Number) ? (v as Number) : dflt;
     }
 
     function onLayout(dc as Dc) as Void {
         _l = new Layout(dc.getWidth(), dc.getHeight());
-        _fTime = WatchUi.loadResource(Rez.Fonts.TimeFont) as FontResource;
-        _fValue     = WatchUi.loadResource(Rez.Fonts.ValueFont)   as FontResource;
-        _fSec       = WatchUi.loadResource(Rez.Fonts.SecFont)      as FontResource;
-        _fHead    = WatchUi.loadResource(Rez.Fonts.HeadFont)      as FontResource;
-        _fLabel    = WatchUi.loadResource(Rez.Fonts.LabelFont)      as FontResource;
+        _fTime = WatchUi.loadResource(FanDesign.Rez.Fonts.TimeFont) as FontResource;
+        _fValue     = WatchUi.loadResource(FanDesign.Rez.Fonts.ValueFont)   as FontResource;
+        _fSec       = WatchUi.loadResource(FanDesign.Rez.Fonts.SecFont)      as FontResource;
+        _fHead    = WatchUi.loadResource(FanDesign.Rez.Fonts.HeadFont)      as FontResource;
+        _fEyebrow = WatchUi.loadResource(FanDesign.Rez.Fonts.EyebrowFont)   as FontResource;
+        _fLabel    = WatchUi.loadResource(FanDesign.Rez.Fonts.LabelFont)      as FontResource;
     }
 
     function onShow() as Void {
@@ -79,6 +109,7 @@ class FanFaceView extends WatchUi.WatchFace {
         dc.setColor(Theme.PAGE, Theme.PAGE);
         dc.clear();
         _m.refreshSlow(clock.min);
+        sample();
         drawRing(dc, l);
         drawDate(dc, l);
         drawTime(dc, l, clock);
@@ -88,19 +119,32 @@ class FanFaceView extends WatchUi.WatchFace {
         _pressedCell = -1;
     }
 
-    // Tap on a rail cell -> open the native glance for that metric (Phase 5).
+    // Tap on a rail cell -> open the native glance for that metric (Phase 5). In quiet mode the left
+    // (steps) cell hands off to the Anchor companion app instead of a heart-rate glance, and does
+    // nothing while Anchor is not installed.
     function onFaceTap(x as Number, y as Number) as Boolean {
         var l = _l;
         if (l == null) { return false; }
         var cell = l.cellAt(x, y);
         if (cell < 0) { return false; }
+        var anchor = null as Complications.Id?;
+        if (cell == 0 && _quiet) {
+            anchor = _m.anchorId();
+            if (anchor == null) { return false; }
+        }
         _pressedCell = cell;
         WatchUi.requestUpdate();
+        if (anchor != null) { return _m.launch(anchor); }
         var type = Complications.COMPLICATION_TYPE_CALORIES;
         if (cell == 0) { type = Complications.COMPLICATION_TYPE_HEART_RATE; }
         if (cell == 1) { type = Complications.COMPLICATION_TYPE_BODY_BATTERY; }
         return _m.open(type);
     }
+
+    // README preview builds (tools/preview/preview.jungle) draw fixed sample readings instead of live
+    // ones. Normal builds exclude :preview, so on the watch this is an empty call.
+    (:preview) private function sample() as Void { PreviewData.apply(_m, _quiet); }
+    (:live) private function sample() as Void { }
 
     // ---- Always-on: Light digits only, receded tone, black canvas, micro-shifted 1 px/min ----
     private function drawAod(dc as Dc, l as Layout, c as System.ClockTime) as Void {
@@ -111,35 +155,73 @@ class FanFaceView extends WatchUi.WatchFace {
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    // ---- Ring: weekly intensity minutes vs goal, ACCENT on LINE track, full ring in BULL ----
+    // ---- Ring: weekly intensity minutes vs goal, ACCENT on LINE track, full ring in ACCENT_HI ----
+    // One hue in three steps of brightness (track -> filling -> done). A met goal is a state, not a
+    // verdict about you, so the ring lights up rather than turning bull-green, in both modes.
+    // While the week fills, two marks make the ring a dial: a bead at the tip of the progress, and a
+    // notch at "now" in the week. The notch always takes the opposite tone of the ring beneath it:
+    // a slice of bare track cut out of the lit arc when you are ahead, a MUTED tick on the bare
+    // track when you are behind. So "now" reads the same either way; it marks where the week is,
+    // not how you are doing.
     private function drawRing(dc as Dc, l as Layout) as Void {
-        var pct = 0.0;
+        var pct = -1.0;                                  // no goal to measure against: track only
         var goal = _m.intensityGoal;
         var done = _m.intensityMin;
         if (done != null && goal != null && goal > 0) {
             pct = done.toFloat() / goal;
         }
-        dc.setPenWidth(3);
+        dc.setPenWidth(l.ringPen);
         dc.setColor(Theme.LINE, Graphics.COLOR_TRANSPARENT);
         dc.drawCircle(l.cx, l.cy, l.r);
         if (pct >= 1.0) {
-            dc.setColor(Theme.BULL, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(Theme.ACCENT_HI, Graphics.COLOR_TRANSPARENT);
             dc.drawCircle(l.cx, l.cy, l.r);
-        } else if (pct > 0.0) {
-            // drawArc: 0 deg = 3 o'clock, positive = counter-clockwise. Start at 12, sweep clockwise.
-            var end = 90 - (360.0 * pct).toNumber();
-            if (end < 0) { end += 360; }
-            dc.setColor(Theme.ACCENT, Graphics.COLOR_TRANSPARENT);
-            dc.drawArc(l.cx, l.cy, l.r, Graphics.ARC_CLOCKWISE, 90, end);
+        } else if (pct >= 0.0) {
+            // Angles below are degrees clockwise from 12 o'clock: the week's progress and "now".
+            var lit = 0;
+            if (pct > 0.0) {
+                lit = (360.0 * pct).toNumber();
+                if (lit < 1) { lit = 1; }                // any progress shows (a goal over 360 min)
+            }
+            var now = (360.0 * _m.weekFrac).toNumber();
+            var d = l.notchDeg;
+            if (now < lit) {
+                dc.setColor(Theme.ACCENT, Graphics.COLOR_TRANSPARENT);
+                arcCw(dc, l, 0, now - d);                // ahead: the notch is bare track between
+                arcCw(dc, l, now + d, lit);              // the two halves of the lit arc
+            } else {
+                dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
+                arcCw(dc, l, now - d, now + d);          // behind: a tick on the bare track, drawn
+                dc.setColor(Theme.ACCENT, Graphics.COLOR_TRANSPARENT);
+                arcCw(dc, l, 0, lit);                    // first so the lit arc stays whole over it
+            }
+            if (lit > 0) {
+                var t = Math.toRadians(90 - lit);
+                dc.setColor(Theme.ACCENT, Graphics.COLOR_TRANSPARENT);
+                dc.fillCircle(l.cx + l.r * Math.cos(t), l.cy - l.r * Math.sin(t), l.beadR);
+            }
         }
         dc.setPenWidth(1);
     }
 
+    // The ring from c1 to c2, in degrees clockwise from 12 o'clock, in the current color. Nothing
+    // under 1 deg: drawArc draws a full circle when its start and end angles are equal.
+    private function arcCw(dc as Dc, l as Layout, c1 as Number, c2 as Number) as Void {
+        if (c2 - c1 < 1) { return; }
+        dc.drawArc(l.cx, l.cy, l.r, Graphics.ARC_CLOCKWISE, wrap(90 - c1), wrap(90 - c2));
+    }
+
+    // Degrees into 0..359, the range drawArc's angles are given in.
+    private function wrap(deg as Number) as Number {
+        return ((deg % 360) + 360) % 360;
+    }
+
+    // ---- Date eyebrow, letterspaced like the site's eyebrows (EyebrowFont) ----
     private function drawDate(dc as Dc, l as Layout) as Void {
         var g = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         var s = (g.day_of_week as String).toUpper() + " · " + (g.month as String).toUpper() + " " + g.day;
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(l.cx, l.yDate, _fHead, s, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(l.cx, l.yDate, _fEyebrow, s, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // ---- Time: DIN 1451 (D-DIN Regular), hours and minutes in one weight. ----
@@ -166,6 +248,7 @@ class FanFaceView extends WatchUi.WatchFace {
     }
 
     // ---- Coach line "PRODUCTIVE · REC 18H": header sitting just above the stats panel ----
+    // In quiet mode's Words style a negative status reads as its plan ("EASE OFF · REC 41H").
     private function drawCoachLine(dc as Dc, l as Layout) as Void {
         var status = (_m.trainingStatus != null) ? (_m.trainingStatus as String).toUpper() : "--";
         var recMin = _m.recoveryMin;
@@ -175,8 +258,9 @@ class FanFaceView extends WatchUi.WatchFace {
             rec = recReady ? "READY" : Fmt.hoursUp(recMin).toString() + "H";
         }
 
-        var parts  = [status, " · REC ", rec] as Array<String>;
-        var colors = [Fmt.statusColor(status), Theme.MUTED, recReady ? Theme.BULL : Theme.MUTED] as Array<Number>;
+        var parts  = [Fmt.statusWord(status, _verdicts), " · REC ", rec] as Array<String>;
+        var colors = [Fmt.statusColor(status, _verdicts), Theme.MUTED,
+                      recReady ? Fmt.readyColor(_verdicts) : Theme.MUTED] as Array<Number>;
         var total = 0;
         for (var i = 0; i < parts.size(); i++) {
             total += dc.getTextWidthInPixels(parts[i], _fHead);
@@ -202,8 +286,14 @@ class FanFaceView extends WatchUi.WatchFace {
         dc.drawLine(l.railV1, l.railTop + inset, l.railV1, l.railBottom - inset);
         dc.setPenWidth(1);
 
-        cell(dc, l, 0, "HR",   Fmt.num(_m.hr),          Theme.ACCENT);
-        cell(dc, l, 1, "BODY", Fmt.num(_m.bodyBattery), Fmt.bbColor(_m.bodyBattery));
+        // Left cell: live heart rate in the training view; in quiet mode, steps (842, 6.4K, 12K),
+        // because heart rate is the most restless value on the face.
+        if (_quiet) {
+            cell(dc, l, 0, "STEPS", Fmt.thousands(_m.steps), Theme.ACCENT);
+        } else {
+            cell(dc, l, 0, "HR",    Fmt.num(_m.hr),          Theme.ACCENT);
+        }
+        cell(dc, l, 1, "BODY", Fmt.num(_m.bodyBattery), Fmt.bbColor(_m.bodyBattery, _verdicts));
         cell(dc, l, 2, "CAL",  Fmt.kcal(_m.calories),   Theme.ACCENT);
     }
 

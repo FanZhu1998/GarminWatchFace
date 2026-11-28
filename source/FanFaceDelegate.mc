@@ -1,7 +1,8 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// Phase 5: tap a rail cell to open the native glance (HR / Body Battery / Steps).
+// Phase 5: tap a rail cell to open the native glance (HR / Body Battery / Calories); in quiet
+// mode the left (steps) cell opens the Anchor companion app instead, when it is installed.
 // WatchFaceDelegate.onPress (API 4.2.0) is the only touch hook a watch face gets outside
 // config mode; Garmin documents it as "touch and hold".
 class FanFaceDelegate extends WatchUi.WatchFaceDelegate {

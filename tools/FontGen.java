@@ -12,14 +12,22 @@ import javax.imageio.ImageIO;
  * plus an SVG path exporter for the launcher icon.
  *
  *   FontGen info    <ttf> <sizePx>
- *   FontGen bmfont  <ttf> <sizePx> <chars> <outBase> <tracking> [base,lineHeight] [tab] [s<width>]
+ *   FontGen bmfont  <ttf> <sizePx> <chars> <outBase> <tracking> [base,lineHeight] [tab] [s<width>] [face=<name>] [center]
+ *   FontGen fnt     <in.fnt> <outBase> [center] [track=<+n|-n>]
  *   FontGen svgpath <ttf> <sizePx> <text> [tracking]
  *
  * Trailing bmfont options (any order): a "base,lineHeight" pair overrides the vertical metrics;
  * the literal "tab" forces tabular figures (every digit 0-9 gets the widest digit's advance,
  * centered) so per-second / per-minute digits do not jitter with a proportional typeface;
  * "s<width>" (e.g. s1.2) faux-bolds glyphs by stroking the outline that many pixels, for a weight
- * between the font's Regular and Bold when no intermediate weight exists.
+ * between the font's Regular and Bold when no intermediate weight exists; "face=<name>" sets the
+ * .fnt face name (default: the TTF's PostScript name), e.g. so an OFL derivative does not carry
+ * the source font's Reserved Font Name; "center" applies case-sensitive punctuation (see
+ * casePunctuation).
+ *
+ * fnt mode re-tunes an existing font without its TTF: it rewrites only metadata (yoffset for
+ * "center", every xadvance for "track"), copies the atlas next to <outBase> if the name changes, and
+ * gives the same result as generating with those options, so committed fonts stay reproducible.
  */
 public class FontGen {
     public static void main(String[] a) throws Exception {
@@ -27,14 +35,26 @@ public class FontGen {
         switch (a[0]) {
             case "info":    info(a[1], Float.parseFloat(a[2])); break;
             case "bmfont": {
-                String metrics = null; boolean tab = false; double stroke = 0;
+                String metrics = null; boolean tab = false; double stroke = 0; String face = null; boolean center = false;
                 for (int i = 6; i < a.length; i++) {
                     if (a[i].equals("tab")) { tab = true; }
+                    else if (a[i].equals("center")) { center = true; }
+                    else if (a[i].startsWith("face=")) { face = a[i].substring(5); }
                     else if (a[i].contains(",")) { metrics = a[i]; }
                     else if (a[i].startsWith("s")) { stroke = Double.parseDouble(a[i].substring(1)); }
-                    // "-" (or anything else) is ignored
+                    else if (!a[i].equals("-")) { throw new IllegalArgumentException("unknown bmfont option: " + a[i]); }
                 }
-                bmfont(a[1], Float.parseFloat(a[2]), unescape(a[3]), a[4], Integer.parseInt(a[5]), metrics, tab, stroke);
+                bmfont(a[1], Float.parseFloat(a[2]), unescape(a[3]), a[4], Integer.parseInt(a[5]), metrics, tab, stroke, face, center);
+                break;
+            }
+            case "fnt": {
+                boolean center = false; int track = 0;
+                for (int i = 3; i < a.length; i++) {
+                    if (a[i].equals("center")) { center = true; }
+                    else if (a[i].startsWith("track=")) { track = Integer.parseInt(a[i].substring(6)); }
+                    else { throw new IllegalArgumentException("unknown fnt option: " + a[i]); }
+                }
+                fnt(a[1], a[2], center, track);
                 break;
             }
             case "svgpath": svgpath(a[1], Float.parseFloat(a[2]), unescape(a[3]), a.length > 4 ? Float.parseFloat(a[4]) : 0f); break;
@@ -75,9 +95,64 @@ public class FontGen {
         }
     }
 
-    static class G { int cp; Shape outline; Rectangle box; int adv; int xoffAdj; int x, y; }
+    static class G { int cp; Shape outline; Rectangle box; int adv; int xoffAdj; int x, y; int yoff; int inkTop = -1, inkBot = -1; }
 
-    static void bmfont(String ttf, float size, String chars, String outBase, int tracking, String metricsOverride, boolean tabular, double stroke) throws Exception {
+    /** Glyphs whose vertical position "center" corrects. */
+    static final String CASE_PUNCT = ":\u00b7";   // colon and middle dot (source stays ASCII)
+
+    /**
+     * Case-sensitive punctuation, as OpenType's 'case' feature does for capitals and figures: DIN
+     * draws ':' and the middle dot (U+00B7) on the lowercase axis, so beside figures and capitals
+     * they sit low. Each is moved so its ink is centered on the figures' ink (union of 0-9; when a
+     * font has no figures, capitals without the Q and J tails, which would pull the reference
+     * down). Ink rows are glyph-cell rows with coverage >= 50%, measured the same way at
+     * generation and on an existing atlas, so both paths agree. A half-pixel tie rounds upward,
+     * toward the optical center (figures carry more weight low). Returns the corrected yoffsets;
+     * a glyph never moves above the line top.
+     */
+    static int[] casePunctuation(int[] cp, int[] yoff, int[] inkTop, int[] inkBot) {
+        int top = Integer.MAX_VALUE, bot = Integer.MIN_VALUE;
+        for (String ref : new String[]{"0123456789", "ABCDEFGHIKLMNOPRSTUVWXYZ"}) {
+            for (int i = 0; i < cp.length; i++) {
+                if (ref.indexOf(cp[i]) >= 0 && inkTop[i] >= 0) {
+                    top = Math.min(top, yoff[i] + inkTop[i]);
+                    bot = Math.max(bot, yoff[i] + inkBot[i]);
+                }
+            }
+            if (top != Integer.MAX_VALUE) break;
+        }
+        int[] out = yoff.clone();
+        if (top == Integer.MAX_VALUE) {
+            System.err.println("WARN: center found no figure or capital ink; nothing moved");
+            return out;
+        }
+        double mid = (top + bot) / 2.0;
+        for (int i = 0; i < cp.length; i++) {
+            if (CASE_PUNCT.indexOf(cp[i]) < 0 || inkTop[i] < 0) continue;
+            double own = yoff[i] + (inkTop[i] + inkBot[i]) / 2.0;
+            out[i] = Math.max(0, yoff[i] - (int) Math.round(own - mid));
+        }
+        return out;
+    }
+
+    /** First and last rows of a glyph cell with coverage >= 50% ({-1, -1} if empty). Coverage is
+     *  min(alpha, red), which reads both FontGen atlases (coverage in RGB and A) and white-on-alpha ones. */
+    static int[] inkRows(BufferedImage img, int x, int y, int w, int h) {
+        int top = -1, bot = -1;
+        for (int yy = 0; yy < h; yy++) {
+            for (int xx = 0; xx < w; xx++) {
+                int argb = img.getRGB(x + xx, y + yy);
+                if (Math.min((argb >>> 24) & 0xff, (argb >>> 16) & 0xff) >= 128) {
+                    if (top < 0) top = yy;
+                    bot = yy;
+                    break;
+                }
+            }
+        }
+        return new int[]{top, bot};
+    }
+
+    static void bmfont(String ttf, float size, String chars, String outBase, int tracking, String metricsOverride, boolean tabular, double stroke, String face, boolean center) throws Exception {
         int sp = (stroke > 0) ? (int) Math.ceil(stroke / 2.0) : 0;   // extra glyph-box padding for the stroke
         Font f = load(ttf, size);
         List<G> gs = new ArrayList<>();
@@ -160,6 +235,8 @@ public class FontGen {
                 gr.draw(g.outline);
             }
             gr.dispose();
+            int[] ink = inkRows(cell, 0, 0, g.box.width, g.box.height);
+            g.inkTop = ink[0]; g.inkBot = ink[1];
             for (int yy = 0; yy < g.box.height; yy++) for (int xx = 0; xx < g.box.width; xx++) {
                 int a = (cell.getRGB(xx, yy) >>> 24) & 0xff;
                 atlas.setRGB(g.x + xx, g.y + yy, (a << 24) | (a << 16) | (a << 8) | a);   // coverage in RGB and A
@@ -168,16 +245,24 @@ public class FontGen {
         String png = new File(outBase).getName() + ".png";
         ImageIO.write(atlas, "png", new File(outBase + ".png"));
 
+        for (G g : gs) g.yoff = (g.outline == null) ? 0 : base + g.box.y;
+        if (center) {
+            int n = gs.size();
+            int[] cp = new int[n], yo = new int[n], it = new int[n], ib = new int[n];
+            for (int i = 0; i < n; i++) { G g = gs.get(i); cp[i] = g.cp; yo[i] = g.yoff; it[i] = g.inkTop; ib[i] = g.inkBot; }
+            int[] c = casePunctuation(cp, yo, it, ib);
+            for (int i = 0; i < n; i++) gs.get(i).yoff = c[i];
+        }
+
         StringBuilder sb = new StringBuilder();
-        sb.append(String.format("info face=\"%s\" size=%d bold=0 italic=0 charset=\"\" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0\n", f.getPSName(), Math.round(size)));
+        sb.append(String.format("info face=\"%s\" size=%d bold=0 italic=0 charset=\"\" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0\n", (face != null) ? face : f.getPSName(), Math.round(size)));
         sb.append(String.format("common lineHeight=%d base=%d scaleW=%d scaleH=%d pages=1 packed=0 alphaChnl=0 redChnl=4 greenChnl=4 blueChnl=4\n", lineHeight, base, texW, texH));
         sb.append(String.format("page id=0 file=\"%s\"\n", png));
         sb.append(String.format("chars count=%d\n", gs.size()));
         for (G g : gs) {
             int xoff = (g.outline == null) ? 0 : g.box.x + g.xoffAdj;
-            int yoff = (g.outline == null) ? 0 : base + g.box.y;
             sb.append(String.format("char id=%d x=%d y=%d width=%d height=%d xoffset=%d yoffset=%d xadvance=%d page=0 chnl=15\n",
-                g.cp, g.x, g.y, g.box.width, g.box.height, xoff, yoff, g.adv));
+                g.cp, g.x, g.y, g.box.width, g.box.height, xoff, g.yoff, g.adv));
         }
         sb.append("kernings count=0\n");
         try (Writer w = new OutputStreamWriter(new FileOutputStream(outBase + ".fnt"), "UTF-8")) { w.write(sb.toString()); }
@@ -196,6 +281,69 @@ public class FontGen {
             rowH = Math.max(rowH, g.box.height);
         }
         return true;
+    }
+
+    /** fnt mode: re-tune an existing BMFont text file instead of regenerating it from the TTF. */
+    static void fnt(String inFnt, String outBase, boolean center, int track) throws Exception {
+        File in = new File(inFnt);
+        List<String> lines = new ArrayList<>(java.nio.file.Files.readAllLines(in.toPath(), java.nio.charset.StandardCharsets.UTF_8));
+        String page = null;
+        int pages = 0;
+        List<Integer> charLines = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++) {
+            String l = lines.get(i);
+            if (l.startsWith("page ")) {
+                pages++;
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("file=\"([^\"]*)\"").matcher(l);
+                if (m.find()) page = m.group(1);
+            }
+            if (l.startsWith("char ")) charLines.add(i);
+        }
+        if (page == null) throw new IllegalArgumentException("no page file in " + inFnt);
+        if (pages != 1) throw new IllegalArgumentException("fnt mode handles single-page fonts only; " + inFnt + " has " + pages + " pages");
+        File atlasIn = new File(in.getAbsoluteFile().getParentFile(), page);
+        BufferedImage atlas = ImageIO.read(atlasIn);
+
+        int n = charLines.size();
+        int[] cp = new int[n], yo = new int[n], it = new int[n], ib = new int[n];
+        for (int k = 0; k < n; k++) {
+            String l = lines.get(charLines.get(k));
+            cp[k] = num(l, "id");
+            yo[k] = num(l, "yoffset");
+            int[] ink = inkRows(atlas, num(l, "x"), num(l, "y"), num(l, "width"), num(l, "height"));
+            it[k] = ink[0]; ib[k] = ink[1];
+        }
+        int[] yoNew = center ? casePunctuation(cp, yo, it, ib) : yo;
+
+        String outPng = new File(outBase).getName() + ".png";
+        for (int k = 0; k < n; k++) {
+            int i = charLines.get(k);
+            String l = setNum(lines.get(i), "yoffset", yoNew[k]);
+            if (track != 0) l = setNum(l, "xadvance", num(l, "xadvance") + track);
+            lines.set(i, l);
+            if (yoNew[k] != yo[k]) System.out.printf("  U+%04X yoffset %d -> %d%n", cp[k], yo[k], yoNew[k]);
+        }
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).startsWith("page ")) lines.set(i, lines.get(i).replaceFirst("file=\"[^\"]*\"", "file=\"" + outPng + "\""));
+        }
+        File outAtlas = new File(outBase + ".png");
+        if (!outAtlas.getCanonicalFile().equals(atlasIn.getCanonicalFile())) {
+            java.nio.file.Files.copy(atlasIn.toPath(), outAtlas.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        try (Writer w = new OutputStreamWriter(new FileOutputStream(outBase + ".fnt"), "UTF-8")) {
+            for (String l : lines) { w.write(l); w.write("\n"); }
+        }
+        System.out.printf("%s.fnt: %d glyphs, center=%s, track=%+d%n", new File(outBase).getName(), n, center, track);
+    }
+
+    static int num(String line, String key) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\b" + key + "=(-?\\d+)").matcher(line);
+        if (!m.find()) throw new IllegalArgumentException("no " + key + " in: " + line);
+        return Integer.parseInt(m.group(1));
+    }
+
+    static String setNum(String line, String key, int v) {
+        return line.replaceFirst("\\b" + key + "=-?\\d+", key + "=" + v);
     }
 
     static void svgpath(String ttf, float size, String text, float tracking) throws Exception {

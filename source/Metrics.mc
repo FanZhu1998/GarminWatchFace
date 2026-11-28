@@ -3,6 +3,8 @@ import Toybox.ActivityMonitor;
 import Toybox.Complications;
 import Toybox.Lang;
 import Toybox.System;
+import Toybox.Time;
+import Toybox.Time.Gregorian;
 import Toybox.UserProfile;
 
 // Data layer.
@@ -11,6 +13,7 @@ import Toybox.UserProfile;
 //  - ActivityMonitor / System are pulled at most once per minute (refreshSlow).
 //  - UserProfile is pulled on wake (refreshOnWake).
 // Anything unavailable stays null and the view renders "--".
+// In quiet mode live heart rate is never fetched at all: no subscription, no fallback read.
 class Metrics {
     // pushed by complications
     public var hr as Number?;
@@ -26,6 +29,7 @@ class Metrics {
     public var calories as Number?;
     public var intensityMin as Number?;
     public var intensityGoal as Number?;
+    public var weekFrac as Float = 0.0;     // how far the intensity week has run, 0 to 1
     public var restingHr as Number?;
     public var batteryPct as Number = 0;
     public var phoneConnected as Boolean = false;
@@ -33,17 +37,41 @@ class Metrics {
 
     private var _ids as Dictionary<Complications.Type, Complications.Id> = {} as Dictionary<Complications.Type, Complications.Id>;
     private var _lastMinute as Number = -1;
+    private var _quiet as Boolean;
 
-    function initialize() {
+    function initialize(quiet as Boolean) {
+        _quiet = quiet;
         if (Toybox has :Complications) {
             Complications.registerComplicationChangeCallback(method(:onComplicationChanged));
-            subscribe(Complications.COMPLICATION_TYPE_HEART_RATE);
+            if (!quiet) { subscribe(Complications.COMPLICATION_TYPE_HEART_RATE); }
             subscribe(Complications.COMPLICATION_TYPE_BODY_BATTERY);
             subscribe(Complications.COMPLICATION_TYPE_RECOVERY_TIME);
             subscribe(Complications.COMPLICATION_TYPE_VO2MAX_RUN);
             subscribe(Complications.COMPLICATION_TYPE_TRAINING_STATUS);
             subscribe(Complications.COMPLICATION_TYPE_RACE_PREDICTOR_5K);
         }
+    }
+
+    // Settings changed: entering quiet mode drops the heart-rate subscription and value; leaving it
+    // subscribes again, seeded with the current reading.
+    function setQuiet(quiet as Boolean) as Void {
+        if (quiet == _quiet) { return; }
+        _quiet = quiet;
+        if (!(Toybox has :Complications)) { return; }
+        var type = Complications.COMPLICATION_TYPE_HEART_RATE;
+        if (!quiet) {
+            subscribe(type);
+            _lastMinute = -1;   // refresh on the next onUpdate, so the fallback can fill hr right away
+            return;
+        }
+        if (_ids.hasKey(type)) {
+            try {
+                Complications.unsubscribeFromUpdates(_ids[type] as Complications.Id);
+            } catch (e) {
+            }
+            _ids.remove(type);
+        }
+        hr = null;
     }
 
     // Seed with the current value, then subscribe. A metric the device lacks throws
@@ -121,8 +149,19 @@ class Metrics {
         var ds = System.getDeviceSettings();
         phoneConnected = ds.phoneConnected;
         notifications = ds.notificationCount;
+        weekFrac = weekFraction(ds);
 
-        if (hr == null) { hr = fallbackHr(); }
+        if (!_quiet && hr == null) { hr = fallbackHr(); }
+    }
+
+    // Whole days since the watch's first day of the week plus the time of day, over seven days:
+    // where "now" sits on the weekly intensity ring.
+    private function weekFraction(ds as System.DeviceSettings) as Float {
+        var first = Gregorian.DAY_SUNDAY as Number;
+        if (ds has :firstDayOfWeek) { first = ds.firstDayOfWeek as Number; }
+        var g = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
+        var day = ((g.day_of_week as Number) - first + 7) % 7;
+        return (day + (g.hour * 60 + g.min) / 1440.0) / 7.0;
     }
 
     // Called from onShow / onExitSleep only.
@@ -146,9 +185,34 @@ class Metrics {
 
     // Tap-to-open: launch the native glance for a complication type. Returns true if launched.
     function open(type as Complications.Type) as Boolean {
+        return launch(_ids.hasKey(type) ? (_ids[type] as Complications.Id) : new Complications.Id(type));
+    }
+
+    // The complication the Anchor companion app publishes, or null while Anchor is not installed.
+    // Third-party complications report COMPLICATION_TYPE_INVALID, so Anchor is recognized by the
+    // labels both apps share (FanDesign.Anchor): the long label, which a publisher cannot omit or
+    // change at run time, or the short one. Looked up on each press (rare), so installing or
+    // removing Anchor needs no restart of the face.
+    function anchorId() as Complications.Id? {
+        if (!(Toybox has :Complications)) { return null; }
+        try {
+            var it = Complications.getComplications();
+            for (var c = it.next(); c != null; c = it.next()) {
+                var t = c.getType();
+                if ((t == null || t == Complications.COMPLICATION_TYPE_INVALID)
+                        && (FanDesign.Anchor.LONG_LABEL.equals(c.longLabel) || FanDesign.Anchor.LABEL.equals(c.shortLabel))) {
+                    return c.complicationId;
+                }
+            }
+        } catch (e) {
+        }
+        return null;
+    }
+
+    // Launch the app behind a complication id (a native glance, or Anchor). Returns true if launched.
+    function launch(id as Complications.Id) as Boolean {
         if (!(Complications has :exitTo)) { return false; }
         try {
-            var id = _ids.hasKey(type) ? (_ids[type] as Complications.Id) : new Complications.Id(type);
             Complications.exitTo(id);
             return true;
         } catch (e) {
