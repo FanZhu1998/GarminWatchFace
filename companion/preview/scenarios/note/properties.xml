@@ -1,0 +1,5 @@
+<properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!-- scenario: Note, showing its second word -->
+    <property id="mode" type="number">4</property>
+    <property id="previewAtMs" type="number">28000</property>
+</properties>

@@ -1,0 +1,10 @@
+project.manifest = manifest.xml
+
+# Only source/ and resources/: without these lines the SDK default compiles every .mc below this
+# folder, preview/ included.
+base.sourcePath = source
+base.resourcePath = resources
+
+# The README preview hook (preview/) is compiled out of every normal build.
+# preview/preview.jungle replaces this list, so keep the two in sync.
+base.excludeAnnotations = preview

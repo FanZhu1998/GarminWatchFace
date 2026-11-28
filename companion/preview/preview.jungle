@@ -1,0 +1,9 @@
+# README preview build: the real app, stopped at one moment per image (preview/source/PreviewScene.mc).
+# Layered on the normal jungles by preview/Capture-Previews.ps1, run from the companion folder:
+#   -f "monkey.jungle;barrels.jungle;preview/preview.jungle;bin/preview/companion-<scene>.jungle"
+# Paths are relative to this file.
+base.sourcePath = $(base.sourcePath);source
+base.resourcePath = $(base.resourcePath);resources
+# Replaces monkey.jungle's excludeAnnotations (a jungle list cannot drop one entry), so any annotation
+# added there must be repeated here.
+base.excludeAnnotations = live

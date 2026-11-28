@@ -1,0 +1,12 @@
+<complications xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!--
+        The complication FanFace finds and opens this app by (FanDesign.Companion in the barrel).
+        Private: only apps signed with the same developer key can see it, so it has no Face It entry
+        (private access does not allow one). A resource cannot reference the barrel, so the labels are
+        this app's own strings and must equal FanDesign.Companion.LONG_LABEL and LABEL. Keep id 0
+        stable: CompanionApp.onStart publishes the short label to it again. No value: the face reads
+        none.
+    -->
+    <complication id="0" access="private" icon="@Drawables.ComplicationIcon"
+                  longLabel="@Strings.CompLong" shortLabel="@Strings.CompShort"/>
+</complications>

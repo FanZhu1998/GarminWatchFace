@@ -1,0 +1,46 @@
+<properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!-- Sideloaded builds cannot receive phone settings, so these defaults are what they get, plus
+         what the app's own settings menu changes (hold UP on the start card); a git-ignored local
+         overlay changes them without editing this file, for a fresh install only, because a watch
+         keeps an app's stored settings over a new build's defaults (README, Build and run).
+         Prefs.mc reads every key and falls back to these values when a key is missing or has the
+         wrong type. -->
+
+    <!-- The mode the app opens in: 0 Breathe, 1 Brief, 2 Dark, 3 Minute, 4 Note, 5 Sit, the order UP
+         and DOWN step through. A mode that modesShown hides opens as Breathe. -->
+    <property id="mode" type="number">0</property>
+    <!-- The modes on offer: 0 all six, 1 Breathe and Sit only. A hidden mode is never offered, by UP
+         and DOWN before the first breath or by the second DOWN of a session (which steps to Note).
+         A list, so more sets can follow without a new key. -->
+    <property id="modesShown" type="number">0</property>
+    <!-- Breath pattern for Breathe, Brief and Dark, seconds in · out: 0 4 · 6, 1 4 · 7, 2 4 · 8,
+         3 3 · 4.5, 4 a double inhale (2 + 1) with a 7 s breath out. Minute always runs 4 · 6, six
+         breaths in its one minute. -->
+    <property id="pattern" type="number">0</property>
+    <!-- The cue in Brief and Dark: 0 breath taps, 1 tick (a two-tap tick-tock, one a second, apart
+         from the breath pattern). -->
+    <property id="cue" type="number">0</property>
+    <!-- Session lengths in minutes: each settings list entry's value is its minutes. Minute always
+         lasts one minute and Sit runs until BACK (an hour at most); START adds a minute in Brief and
+         Dark. -->
+    <property id="lenBreathe" type="number">5</property>
+    <property id="lenBrief" type="number">3</property>
+    <property id="lenDark" type="number">10</property>
+    <property id="lenNote" type="number">2</property>
+    <!-- Tap strength: 0 Soft, 1 Normal, 2 Strong. Dark plays one step softer and Minute one step
+         stronger, kept within Soft to Strong, so the defaults give Soft taps in Dark and Strong taps
+         in Minute. -->
+    <property id="strength" type="number">1</property>
+    <!-- Two light taps as each breath out begins (never in Dark). Off, the breath out is silent. -->
+    <property id="exhaleTaps" type="boolean">false</property>
+    <!-- IN and OUT inside the ring in Breathe, Brief and Minute. Dark never shows words. -->
+    <property id="showWords" type="boolean">true</property>
+    <!-- A narrow arc along the edge of the screen that shortens as a timed session runs. -->
+    <property id="showLeft" type="boolean">false</property>
+    <!-- A line of text shown in Sit; empty shows nothing. It is drawn in capitals, and any character
+         the font lacks is left out. -->
+    <property id="caption" type="string"></property>
+    <!-- No setting: how Tap strength changes a tap. 0 by its duty cycle, 1 by its length, for a motor
+         that feels the same at every duty cycle. Change it in a local overlay. -->
+    <property id="tapScale" type="number">0</property>
+</properties>

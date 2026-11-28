@@ -1,0 +1,5 @@
+<properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!-- preview builds only: the moment PreviewScene stops at, in ms since launch. The default is the
+         README hero: Breathe, 2.6 s into its fourth breath in (the session starts 3 s after launch). -->
+    <property id="previewAtMs" type="number">35600</property>
+</properties>

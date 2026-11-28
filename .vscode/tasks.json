@@ -38,6 +38,17 @@
                 "-File", "${workspaceFolder}/tools/preview/Capture-Previews.ps1"
             ],
             "problemMatcher": []
+        },
+        {
+            "label": "Companion: capture README previews",
+            "detail": "Builds each frozen scene of the companion app, captures it in the simulator, and writes the round images to docs/.",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-File", "${workspaceFolder}/companion/preview/Capture-Previews.ps1"
+            ],
+            "problemMatcher": []
         }
     ]
 }

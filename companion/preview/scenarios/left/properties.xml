@@ -1,0 +1,6 @@
+<properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!-- scenario: Brief, breathing out, with the time-left arc on -->
+    <property id="mode" type="number">1</property>
+    <property id="showLeft" type="boolean">true</property>
+    <property id="previewAtMs" type="number">89400</property>
+</properties>

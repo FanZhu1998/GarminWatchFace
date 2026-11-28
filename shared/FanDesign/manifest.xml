@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
     <!--
-        FanDesign - the design system shared by FanFace and its planned companion app, Anchor:
-        color tokens (Theme), the DIN 1451 bitmap fonts, and the label that links the two apps.
+        FanDesign - the design system shared by FanFace and its companion watch app (companion/):
+        color tokens (Theme), the DIN 1451 bitmap fonts, and the labels that link the two apps.
         A Monkey Barrel, so both projects compile against one copy of each token and font.
         All code lives in module FanDesign; fonts load as FanDesign.Rez.Fonts.<Role>.
 
@@ -12,7 +12,7 @@
             together with every dependent manifest;
           - <iq:products> must list every device any dependent app targets.
     -->
-    <iq:barrel id="2938098cb58f4a28b195ff59dc95c116" module="FanDesign" version="1.1.0" minApiLevel="4.2.0">
+    <iq:barrel id="2938098cb58f4a28b195ff59dc95c116" module="FanDesign" version="2.0.0" minApiLevel="4.2.0">
 
         <iq:products>
             <iq:product id="epix2pro47mm"/>
