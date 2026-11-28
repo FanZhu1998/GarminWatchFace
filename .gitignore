@@ -62,6 +62,10 @@ bin/
 *.der
 *.pem
 developer_key*
-.vscode/settings.json
+**/.vscode/settings.json
 oracleJdk-26/
 tools/preview/.cache/
+tools/out/
+# Local build overlays (README, Build and run)
+local/
+local.jungle

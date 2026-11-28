@@ -119,22 +119,21 @@ class FanFaceView extends WatchUi.WatchFace {
         _pressedCell = -1;
     }
 
-    // Tap on a rail cell -> open the native glance for that metric (Phase 5). In quiet mode the left
-    // (steps) cell hands off to the Anchor companion app instead of a heart-rate glance, and does
-    // nothing while Anchor is not installed.
+    // Touch and hold on a rail cell -> open that metric's native glance (Phase 5), or, on the steps
+    // cell, the companion watch app; nothing while that app is not installed.
     function onFaceTap(x as Number, y as Number) as Boolean {
         var l = _l;
         if (l == null) { return false; }
         var cell = l.cellAt(x, y);
         if (cell < 0) { return false; }
-        var anchor = null as Complications.Id?;
+        var companion = null as Complications.Id?;
         if (cell == 0 && _quiet) {
-            anchor = _m.anchorId();
-            if (anchor == null) { return false; }
+            companion = _m.companionId();
+            if (companion == null) { return false; }
         }
         _pressedCell = cell;
         WatchUi.requestUpdate();
-        if (anchor != null) { return _m.launch(anchor); }
+        if (companion != null) { return _m.launch(companion); }
         var type = Complications.COMPLICATION_TYPE_CALORIES;
         if (cell == 0) { type = Complications.COMPLICATION_TYPE_HEART_RATE; }
         if (cell == 1) { type = Complications.COMPLICATION_TYPE_BODY_BATTERY; }

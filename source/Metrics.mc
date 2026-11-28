@@ -188,19 +188,19 @@ class Metrics {
         return launch(_ids.hasKey(type) ? (_ids[type] as Complications.Id) : new Complications.Id(type));
     }
 
-    // The complication the Anchor companion app publishes, or null while Anchor is not installed.
-    // Third-party complications report COMPLICATION_TYPE_INVALID, so Anchor is recognized by the
-    // labels both apps share (FanDesign.Anchor): the long label, which a publisher cannot omit or
+    // The complication the companion watch app publishes, or null while that app is not installed.
+    // Third-party complications report COMPLICATION_TYPE_INVALID, so the app is recognized by the
+    // labels both apps share (FanDesign.Companion): the long label, which a publisher cannot omit or
     // change at run time, or the short one. Looked up on each press (rare), so installing or
-    // removing Anchor needs no restart of the face.
-    function anchorId() as Complications.Id? {
+    // removing the app needs no restart of the face.
+    function companionId() as Complications.Id? {
         if (!(Toybox has :Complications)) { return null; }
         try {
             var it = Complications.getComplications();
             for (var c = it.next(); c != null; c = it.next()) {
                 var t = c.getType();
                 if ((t == null || t == Complications.COMPLICATION_TYPE_INVALID)
-                        && (FanDesign.Anchor.LONG_LABEL.equals(c.longLabel) || FanDesign.Anchor.LABEL.equals(c.shortLabel))) {
+                        && (FanDesign.Companion.LONG_LABEL.equals(c.longLabel) || FanDesign.Companion.LABEL.equals(c.shortLabel))) {
                     return c.complicationId;
                 }
             }
@@ -209,7 +209,8 @@ class Metrics {
         return null;
     }
 
-    // Launch the app behind a complication id (a native glance, or Anchor). Returns true if launched.
+    // Launch the app behind a complication id (a native glance, or the companion app). Returns true
+    // if launched.
     function launch(id as Complications.Id) as Boolean {
         if (!(Complications has :exitTo)) { return false; }
         try {
